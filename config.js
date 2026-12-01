@@ -1,0 +1,1 @@
+const CONFIG={url:"https://byypjeofhqlihexituif.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ5eXBqZW9maHFsaWhleGl0dWlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMzM4MjAsImV4cCI6MjExMTcwOTgyMH0.o-WIvOCTpTz0F14LSS5mbjgTVlpItbTbvsEXR8jhxUg"};
