@@ -53,7 +53,7 @@ table{width:100%;border-collapse:collapse}th{color:var(--gold);font-size:12.5px;
 /* login */
 .login{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 20% 10%,#1b3358,var(--bg) 60%)}
 .login .box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px}
-.login svg.logo{width:70px;height:70px;display:block;margin:0 auto 8px}
+.login .logo svg{width:72px;height:72px;display:block;margin:0 auto 8px}
 .login h1{text-align:center;margin:0 0 4px}.login p{text-align:center;color:var(--mut);margin:0 0 14px}
 /* modal */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:14px;z-index:50}

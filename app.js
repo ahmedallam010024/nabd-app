@@ -2,10 +2,10 @@ const sb = supabase.createClient(CONFIG.url, CONFIG.key);
 const EMAIL = u => u.trim().toLowerCase() + '@nabd.app';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money = n => Number(n || 0).toLocaleString('ar-EG', {maximumFractionDigits: 2});
-const num = n => Number(n || 0).toLocaleString('ar-EG', {maximumFractionDigits: 2});
-const tm = d => d ? new Date(d).toLocaleTimeString('ar-EG', {hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo'}) : '-';
-const dt = d => new Date(d).toLocaleString('ar-EG', {dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Cairo'});
+const money = n => Number(n || 0).toLocaleString('ar-EG-u-nu-latn', {maximumFractionDigits: 2});
+const num = n => Number(n || 0).toLocaleString('ar-EG-u-nu-latn', {maximumFractionDigits: 2});
+const tm = d => d ? new Date(d).toLocaleTimeString('ar-EG-u-nu-latn', {hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo'}) : '-';
+const dt = d => new Date(d).toLocaleString('ar-EG-u-nu-latn', {dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Cairo'});
 const ROLE = {admin: 'مدير', manager: 'مشرف', employee: 'موظف'};
 const IC = {
   home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
@@ -94,7 +94,7 @@ async function home() {
   const a = att[0] && att[0].day === today ? att[0] : null;
   const mx = Math.max(1, ...d.week.map(w => +w.total));
   const bars = d.week.map((w, i) => { const h = Math.round(+w.total / mx * 90); const x = i * 48 + 6;
-    return `<rect x="${x}" y="${100 - h}" width="38" height="${h}" rx="7" fill="url(#g)"/><text x="${x + 19}" y="${96 - h}" font-size="9.5" fill="currentColor" text-anchor="middle" opacity=".7">${+w.total ? Math.round(+w.total) : ''}</text><text x="${x + 19}" y="118" font-size="10" fill="currentColor" text-anchor="middle" opacity=".6">${new Date(w.day).toLocaleDateString('ar-EG', {weekday: 'short'})}</text>`; }).join('');
+    return `<rect x="${x}" y="${100 - h}" width="38" height="${h}" rx="7" fill="url(#g)"/><text x="${x + 19}" y="${96 - h}" font-size="9.5" fill="currentColor" text-anchor="middle" opacity=".7">${+w.total ? Math.round(+w.total) : ''}</text><text x="${x + 19}" y="118" font-size="10" fill="currentColor" text-anchor="middle" opacity=".6">${new Date(w.day).toLocaleDateString('ar-EG-u-nu-latn', {weekday: 'short'})}</text>`; }).join('');
   const lm = Math.max(1, ...d.leaders.map(l => +l.total));
   page(`<h2>أهلاً ${esc(S.prof.name)} 👋</h2>
   <div class="card row"><div><div class="big">${a ? (a.t_out ? 'انتهى يومك ✔' : 'أنت متواجد الآن') : 'لم تسجل حضورك اليوم'}</div><div class="mut">${a ? 'حضور ' + tm(a.t_in) + (a.t_out ? ' • انصراف ' + tm(a.t_out) : '') + (a.late ? ' • متأخر' : '') : 'سجل حضورك من تبويب الحضور'}</div></div><span class="sp"></span><a class="btn" href="#attendance">${a && !a.t_out ? 'تسجيل الانصراف' : 'تسجيل الحضور'}</a></div>
@@ -209,7 +209,7 @@ async function attendance() {
   const rows = await q(sb.from('attendance').select('*, profiles(name)').gte('day', month + '-01').order('day', {ascending: false}).order('t_in', {ascending: false}));
   const mine = rows.find(r => r.user_id === S.user.id && r.day === today);
   const per = {}; rows.forEach(r => { const n = r.profiles?.name || '?'; per[n] = per[n] || {d: 0, h: 0, late: 0}; per[n].d++; if (r.late) per[n].late++; if (r.t_out) per[n].h += (new Date(r.t_out) - new Date(r.t_in)) / 36e5; });
-  page(`<h2>الحضور والانصراف</h2><div class="card" style="text-align:center;padding:30px"><div class="mut" style="margin-bottom:18px">${new Date().toLocaleDateString('ar-EG', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo'})}</div>
+  page(`<h2>الحضور والانصراف</h2><div class="card" style="text-align:center;padding:30px"><div class="mut" style="margin-bottom:18px">${new Date().toLocaleDateString('ar-EG-u-nu-latn', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo'})}</div>
   ${!mine ? '<button class="pulsebtn" id="ci">تسجيل<br>حضور</button>' : !mine.t_out ? `<button class="pulsebtn out" id="co">تسجيل<br>انصراف</button><div style="margin-top:18px" class="mut">حضرت ${tm(mine.t_in)}${mine.late ? ' • متأخر' : ''}</div>` : `<div class="big">انتهى يومك ✔</div><div class="mut">${tm(mine.t_in)} → ${tm(mine.t_out)}</div>`}
   <div class="mut" style="margin-top:14px;font-size:12px">يُسجَّل موقعك وقت الحضور إن سمحت به</div></div>
   ${isMgr() ? `<div class="card scroll"><h3>ملخص الشهر</h3><table><tr><th>الموظف</th><th>أيام الحضور</th><th>ساعات العمل</th><th>مرات التأخير</th></tr>${Object.entries(per).map(([n, v]) => `<tr><td>${esc(n)}</td><td>${v.d}</td><td>${v.h.toFixed(1)}</td><td>${v.late ? `<span class="pill warn">${v.late}</span>` : 0}</td></tr>`).join('')}</table></div>` : ''}
