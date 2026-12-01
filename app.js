@@ -161,6 +161,7 @@ async function showInvoice(id) {
 /* ---------- stock ---------- */
 async function stock() {
   const ps = await q(sb.from('products').select('*').order('name'));
+  if (isMgr()) { const cs = await q(sb.from('product_costs').select('*')); ps.forEach(p => p.cost = (cs.find(c => c.product_id === p.id) || {}).cost || 0); }
   page(`<div class="row"><h2 class="sp">المخزن</h2>${isMgr() ? '<button class="btn" id="add">+ صنف</button>' : ''}</div>
   <div class="card"><input id="fs" placeholder="🔍 بحث"><div class="scroll" style="margin-top:8px"><table><tr><th>الصنف</th><th>الكود</th><th>السعر</th>${isMgr() ? '<th>التكلفة</th>' : ''}<th>المتاح</th>${isMgr() ? '<th></th>' : ''}</tr><tbody id="tb"></tbody></table></div></div>`);
   const draw = () => { const f = $('#fs').value.toLowerCase(); $('#tb').innerHTML = ps.filter(p => p.name.toLowerCase().includes(f) || (p.sku || '').toLowerCase().includes(f)).map(p => `<tr><td><b>${esc(p.name)}</b><div class="mut">${esc(p.category || '')}</div></td><td>${esc(p.sku || '')}</td><td>${money(p.price)}</td>${isMgr() ? `<td>${money(p.cost)}</td>` : ''}<td><span class="pill ${p.qty <= p.min_qty ? 'bad' : 'ok'}">${num(p.qty)}</span></td>${isMgr() ? `<td><button class="btn ghost sm" data-adj="${p.id}">± كمية</button> <button class="btn ghost sm" data-ed="${p.id}">تعديل</button></td>` : ''}</tr>`).join('');
@@ -175,8 +176,9 @@ function prodForm(p) {
   <div class="row"><div class="sp"><label>${p ? 'الكمية (تعديل من ± كمية)' : 'الكمية الافتتاحية'}</label><input id="a6" type="number" step="any" value="${p?.qty ?? 0}" ${p ? 'disabled' : ''}></div><div class="sp"><label>حد التنبيه</label><input id="a7" type="number" step="any" value="${p?.min_qty ?? 5}"></div></div>
   <div style="height:12px"></div><button class="btn block">حفظ</button></form>`);
   m.querySelector('#pf').onsubmit = async e => { e.preventDefault();
-    const row = {name: $('#a1').value, sku: $('#a2').value, category: $('#a3').value, price: +$('#a4').value, cost: +$('#a5').value, min_qty: +$('#a7').value};
-    if (p) await q(sb.from('products').update(row).eq('id', p.id)); else { row.qty = +$('#a6').value; await q(sb.from('products').insert(row)); }
+    const row = {name: $('#a1').value, sku: $('#a2').value, category: $('#a3').value, price: +$('#a4').value, min_qty: +$('#a7').value}; let pid = p?.id;
+    if (p) await q(sb.from('products').update(row).eq('id', p.id)); else { row.qty = +$('#a6').value; pid = (await q(sb.from('products').insert(row).select().single())).id; }
+    await q(sb.from('product_costs').upsert({product_id: pid, cost: +$('#a5').value}));
     m.remove(); stock(); };
 }
 function adjust(p) {
