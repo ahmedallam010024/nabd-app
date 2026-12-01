@@ -17,7 +17,8 @@ const IC = {
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'
 };
 const ico = n => `<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
-const LOGO = '<svg viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#f0b942"/><path d="M60 270h110l40-110 70 220 50-150 30 40h92" fill="none" stroke="#0b1626" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const LOGO = '<img src="logo-mark.png" alt="أطلس" class="mark">';
+const LOGOFULL = '<img src="logo-full.png" alt="أطلس للتعدين" class="full">';
 
 let S = {user: null, prof: null, route: 'home', cart: [], cust: null, products: [], q: ''};
 
@@ -31,7 +32,7 @@ const isAdm = () => S.prof && S.prof.role === 'admin';
 /* ---------- auth ---------- */
 function loginView(mode = 'in', msg = '') {
   $('#app').innerHTML = `<div class="login"><div class="box">
-  <div class="logo">${LOGO}</div><h1>نبض</h1><p>${mode === 'first' ? 'إنشاء حساب المدير الأول' : 'نظام إدارة الشركة'}</p>
+  <div class="logo">${LOGOFULL}</div><h1>أطلس للتعدين</h1><p>${mode === 'first' ? 'إنشاء حساب المدير الأول' : 'نظام إدارة الشركة'}</p>
   ${msg ? `<div class="pill bad" style="display:block;margin-bottom:10px;text-align:center">${esc(msg)}</div>` : ''}
   <form id="lf">${mode === 'first' ? '<label>الاسم</label><input id="ln" required>' : ''}
   <label>اسم المستخدم</label><input id="lu" autocomplete="username" autocapitalize="none" dir="ltr" required>
@@ -73,9 +74,9 @@ function pages() {
 function shell(inner) {
   const nav = pages().map(([k, l, i]) => `<a href="#${k}" class="${S.route === k ? 'on' : ''}">${ico(i)}<span>${l}</span></a>`).join('');
   const tabs = pages().map(([k, l, i]) => `<a href="#${k}" class="${S.route === k ? 'on' : ''}">${ico(i)}<span>${l}</span></a>`).join('');
-  $('#app').innerHTML = `<div class="shell"><aside class="side"><div class="brand">${LOGO}<div>نبض<small>إدارة الشركة</small></div></div><nav class="nav">${nav}</nav>
+  $('#app').innerHTML = `<div class="shell"><aside class="side"><div class="brand">${LOGO}<div>أطلس للتعدين<small>نظام إدارة الشركة</small></div></div><nav class="nav">${nav}</nav>
   <div class="me"><b>${esc(S.prof.name)}</b>${ROLE[S.prof.role]}<div class="row" style="margin-top:8px"><button class="btn ghost sm" id="th">🌓</button><button class="btn ghost sm" id="out">خروج</button></div></div></aside>
-  <main class="main"><div class="topbar">${LOGO}<span>نبض</span><span class="sp"></span><button class="btn ghost sm" id="th2">🌓</button><button class="btn ghost sm" id="out2">خروج</button></div><div id="page">${inner}</div></main><nav class="tabs">${tabs}</nav></div>`;
+  <main class="main"><div class="topbar">${LOGO}<span>أطلس للتعدين</span><span class="sp"></span><button class="btn ghost sm" id="th2">🌓</button><button class="btn ghost sm" id="out2">خروج</button></div><div id="page">${inner}</div></main><nav class="tabs">${tabs}</nav></div>`;
   const th = () => { const d = document.documentElement; d.dataset.theme = d.dataset.theme === 'light' ? '' : 'light'; localStorage.theme = d.dataset.theme; };
   const out = async () => { await sb.auth.signOut(); S = {user: null, prof: null, route: 'home', cart: [], cust: null, products: [], q: ''}; loginView(); };
   $('#th').onclick = $('#th2').onclick = th; $('#out').onclick = $('#out2').onclick = out;
@@ -151,7 +152,7 @@ async function showInvoice(id) {
   const co = (await q(sb.from('settings').select('*').eq('key', 'company')))[0]?.value || '';
   let ph = (inv.customers?.phone || '').replace(/\D/g, ''); if (ph.startsWith('0')) ph = '2' + ph;
   const text = `${co}\nفاتورة رقم ${inv.id}\n` + items.map(i => `${i.name} × ${num(i.qty)} = ${money(i.qty * i.price)}`).join('\n') + `\nالإجمالي: ${money(inv.total)}\nالمدفوع: ${money(inv.paid)}` + (inv.total > inv.paid ? `\nالمتبقي: ${money(inv.total - inv.paid)}` : '') + '\nشكراً لتعاملكم معنا';
-  modal(`<div style="text-align:center"><h2 style="margin:0">${esc(co)}</h2><div class="mut">فاتورة رقم ${inv.id} • ${dt(inv.created_at)}</div><div class="mut">العميل: ${esc(inv.customers?.name || 'نقدي')} • البائع: ${esc(inv.profiles?.name || '')}</div></div><hr style="border:0;border-top:1px dashed var(--line);margin:14px 0">
+  modal(`<div style="text-align:center"><img src="logo-full.png" style="width:110px;height:auto;margin-bottom:6px" alt=""><h2 style="margin:0">${esc(co)}</h2><div class="mut">فاتورة رقم ${inv.id} • ${dt(inv.created_at)}</div><div class="mut">العميل: ${esc(inv.customers?.name || 'نقدي')} • البائع: ${esc(inv.profiles?.name || '')}</div></div><hr style="border:0;border-top:1px dashed var(--line);margin:14px 0">
   <table>${items.map(i => `<tr><td>${esc(i.name)}</td><td>${num(i.qty)} × ${money(i.price)}</td><td><b>${money(i.qty * i.price)}</b></td></tr>`).join('')}</table>
   <div class="row" style="margin-top:12px"><span class="big">الإجمالي</span><span class="sp"></span><span class="big">${money(inv.total)}</span></div>
   <div class="row mut"><span>المدفوع</span><span class="sp"></span><span>${money(inv.paid)}</span></div>${inv.total > inv.paid ? `<div class="row"><span class="pill bad">متبقي ${money(inv.total - inv.paid)}</span></div>` : ''}
