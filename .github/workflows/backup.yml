@@ -1,0 +1,45 @@
+name: Daily Supabase backup
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Export tables and upload archive
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p export
+          TABLES="profiles products product_costs customers invoices invoice_items stock_moves attendance settings"
+          for t in $TABLES; do
+            curl -sf "$SUPABASE_URL/rest/v1/$t?select=*" \
+              -H "apikey: $SUPABASE_SERVICE_KEY" \
+              -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" \
+              -o "export/$t.json"
+          done
+          FILE="backup-$(date +%Y-%m-%d).tar.gz"
+          tar -czf "$FILE" -C export .
+          curl -sf -X POST "$SUPABASE_URL/storage/v1/object/backups/$FILE" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" \
+            -H "Content-Type: application/gzip" \
+            -H "x-upsert: true" \
+            --data-binary @"$FILE"
+          curl -sf -X POST "$SUPABASE_URL/storage/v1/object/list/backups" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"prefix":"","limit":1000,"sortBy":{"column":"name","order":"asc"}}' \
+            -o list.json
+          COUNT=$(jq 'length' list.json)
+          if [ "$COUNT" -gt 30 ]; then
+            DEL=$((COUNT - 30))
+            jq -r ".[:$DEL][].name" list.json | while read -r name; do
+              curl -sf -X DELETE "$SUPABASE_URL/storage/v1/object/backups/$name" \
+                -H "Authorization: Bearer $SUPABASE_SERVICE_KEY"
+            done
+          fi
+          echo "Backup uploaded: $FILE ($COUNT kept)"
