@@ -1,6 +1,11 @@
 create table product_costs(product_id bigint primary key references products on delete cascade, cost numeric not null default 0);
-insert into product_costs select id,cost from products;
-alter table products drop column cost;
+-- backfill only when restoring over an old schema that still has products.cost
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_name='products' and column_name='cost') then
+    insert into product_costs select id, cost from products;
+  end if;
+end $$;
+alter table products drop column if exists cost;
 alter table product_costs enable row level security;
 create policy pcs on product_costs for select using (is_mgr());
 create policy pci on product_costs for insert with check (is_mgr());
